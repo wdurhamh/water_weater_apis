@@ -65,7 +65,9 @@ class SNODAS:
 
 	def prep_for_download():
 		if not os.path.exists(SNODAS._extract_dir):
+			print(f"Create download directory at {SNODAS._extract_dir}")
 			os.makedirs(SNODAS._extract_dir)
+
 
 	def construct_url(request):
 		mask_string = "masked" if request.masked else "unmasked"
@@ -75,41 +77,54 @@ class SNODAS:
 		return f"{SNODAS.BASE_URL}/{mask_string}/{request.year}/{month_string}/{filename}.tar"
 
 
+	
+
+	PK_SWE = "1034"
+	PK_RUNOFF = "1044"
+
+
 	class Request:
 
-		def __init__(self, year, month, day, masked = True):
+		def __init__(self, year, month, day, product_keys, masked = True):
 			self.year = year
 			self.month = month
 			self.day = day
 			self.masked = masked
+			self.product_keys = product_keys
 
 			self.response = None#not yet set
+
+			#see documentation on expected number of rows/columns
+			self.n_rows = 3351 if self.masked else 4096
+			self.n_cols = 6935 if self.masked else 8192
 
 		def parse_response(self, file_names):
 			#for now, just pull the SWE data, this may need to be broken out into a separate subclass latter
 
-			SWE_product_key = "1034"
-			swe_file_name = ""
+			found = {pkey :False for pkey in self.product_keys}
+			self.response = {pkey: None for pkey in self.product_keys}
+
+			#we might be able to speed this up by manually constructing the file name
+			# based on documentation, but the documentation is a little unclear on some 
+			# aspects, so for now, implementing as dobule for loop
 			for file_name in file_names:
-				if SWE_product_key in file_name:
-					swe_file_name = file_name[:-7]#cut off .dat.gz or .txt.gz
-					break
+				for pkey in self.product_keys:
+					if (not found[pkey]) and (pkey in file_name):
 
-			with gzip.open(f"{SNODAS._extract_dir}/{swe_file_name}.dat.gz") as f_in:
-				with open(f"{SNODAS._extract_dir}/{swe_file_name}.dat", 'wb') as f_out:
-					f_out.write(f_in.read())
-
-			#would be nice to this without numpy to avoid an extra dependency
-			data = np.fromfile(f"{SNODAS._extract_dir}/{swe_file_name}.dat", dtype='>i2')#DATA IS 16-bit BIG ENDIAN
-
-			#see documentation on expected number of rows/columns
-			n_rows = 3351 if self.masked else 4096
-			n_cols = 6935 if self.masked else 8192
-
-			self.response = data.reshape((n_rows, n_cols))
+						file_name = file_name[:-7]#cut off .dat.gz or .txt.gz
+						data = self._extract_from_gz(file_name)
+						self.response[pkey] = data.reshape((self.n_rows, self.n_cols))
+						found[pkey] = True
 
 			return self.response
 
+		def _extract_from_gz(self, file_name):
+			with gzip.open(f"{SNODAS._extract_dir}/{file_name}.dat.gz") as f_in:
+				with open(f"{SNODAS._extract_dir}/{file_name}.dat", 'wb') as f_out:
+					f_out.write(f_in.read())
+
+			#would be nice to this without numpy to avoid an extra dependency
+			return np.fromfile(f"{SNODAS._extract_dir}/{file_name}.dat", dtype='>i2')#DATA IS 16-bit BIG ENDIAN
 			
 
 
