@@ -38,6 +38,6 @@ class OpenMeteo:
 			self.response = None
 
 		def parse_response(self, json):
-			self.resposne = json
+			self.response = json
 			return self.response
 

@@ -3,7 +3,20 @@ Simple USGS Streamflow API
 """
 class USGSStreamFlows:
 
+	#####################
+	#The modenized api is still under development.
+	# As of 9/23/2025, daily historical values can be found
+	# https://api.waterdata.usgs.gov/ogcapi/v0/collections/daily/items?f=json&properties=time,value,unit_of_measure&datetime=2025-09-01%2F2025-09-12&monitoring_location_id=USGS-10149400&parameter_code=00060
+	# (note that %2F in the string above is the URL-encoded translation of "/"")
+	# Details on the new api are found here: https://api.waterdata.usgs.gov/ogcapi/v0/openapi?f=html#/daily/getDailyFeatures
+	#
+	#However, instantaneous values, including the latest readings, are not yet available
+	# and details on the migration are found here: https://api.waterdata.usgs.gov/docs/ogcapi/migration/?utm_source=chatgpt.com
+	
+	#####################
 	BASE_URL = "https://waterservices.usgs.gov/nwis/"
+	######
+
 	IV_ENDPOINT = "iv/"#endpoint for instantaneous values
 	DV_ENDPOINT = "dv/"#endpoint for daily values
 	CFS_CODE = "00060"
